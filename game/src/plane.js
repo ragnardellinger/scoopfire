@@ -43,7 +43,7 @@ function sprayArc(ctx, state, x, y, side) {
   // Droplets peeling off the arc.
   const r = seededRandom(4242);
   ctx.fillStyle = 'rgba(240,252,255,0.9)';
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 52; i++) {
     const f = (r() + t * 0.9) % 1;
     const qx = x + side * reach * (2 * f * 0.55 * (1 - f) + f * f);
     const qy = y + 2 * f * (1 - f) * -26 + f * f * dropY + r() * 14 - 4;
@@ -111,8 +111,37 @@ export function drawPlane(ctx, state) {
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.rotate(deg(state.bank));
-  const bob = Math.sin(state.time * 2.1) * 2.5;
+  const bob = Math.sin(state.time * 2.1) * 3 + Math.sin(state.time * 5.3) * 1.2;
   ctx.translate(0, bob);
+  ctx.rotate(Math.sin(state.time * 1.7) * 0.012);
+  // Squash & stretch: climb stretches, descent/drag squashes, bank widens.
+  const stretch = 1 + Math.max(-0.05, Math.min(0.07, state.vy * 0.0022));
+  const squash = 1 - (stretch - 1) * 0.7 + Math.abs(state.bank) * 0.0006;
+  ctx.scale(squash, stretch);
+  // Exhaust puffs + wingtip vortex trails: the machine is working.
+  const ex = seededRandom(606);
+  for (let i = 0; i < 14; i++) {
+    const f = (ex() + state.time * 1.5) % 1;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(side * 118 + (ex() - 0.5) * 18, 6 + f * 88, 3 + f * 11, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(70,58,66,${0.20 * (1 - f)})`;
+      ctx.fill();
+    }
+  }
+  if (Math.abs(state.bank) > 9 || state.throttle > 0.85) {
+    ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      for (const [w, a] of [[7, 0.16], [3.5, 0.4]]) {
+        ctx.beginPath();
+        ctx.moveTo(side * 298, -42);
+        ctx.quadraticCurveTo(side * 330, 30, side * 300, 128);
+        ctx.strokeStyle = `rgba(255,240,220,${a})`;
+        ctx.lineWidth = w;
+        ctx.stroke();
+      }
+    }
+  }
 
   // Spray first so it trails behind the floats.
   if (state.skimming) {
@@ -170,6 +199,19 @@ export function drawPlane(ctx, state) {
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3.5;
     ctx.stroke();
+    // Spinning prop: three blurred blade arcs inside the disc.
+    ctx.save();
+    ctx.translate(nx, -28);
+    ctx.rotate(state.time * 38 + side);
+    ctx.strokeStyle = 'rgba(30,24,20,0.5)';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    for (let b = 0; b < 3; b++) {
+      ctx.beginPath();
+      ctx.arc(0, 0, 34, b * 2.09, b * 2.09 + 1.15);
+      ctx.stroke();
+    }
+    ctx.restore();
     ctx.beginPath();
     ctx.arc(nx, -26, 7, 0, Math.PI * 2);
     ctx.fillStyle = INK;
@@ -207,6 +249,37 @@ export function drawPlane(ctx, state) {
   ctx.lineWidth = 2.5;
   ctx.strokeRect(-30 - door, 58, 28, 24);
   ctx.strokeRect(2 + door, 58, 28, 24);
+  // Panel lines, rivets, sunset rim light down the left flank.
+  ctx.strokeStyle = 'rgba(18,38,46,0.4)';
+  ctx.lineWidth = 2;
+  for (const py of [-26, 2, 46]) {
+    ctx.beginPath();
+    ctx.moveTo(-54, py);
+    ctx.quadraticCurveTo(0, py + 9, 54, py);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(18,38,46,0.5)';
+  for (let i = 0; i < 9; i++) {
+    ctx.beginPath(); ctx.arc(-44 + i * 11, -30, 1.7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(-44 + i * 11, 50, 1.7, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.moveTo(-58, -40);
+  ctx.quadraticCurveTo(-62, 20, -36, 66);
+  ctx.strokeStyle = 'rgba(255,170,90,0.85)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  // Blinking nav lights on the wingtips.
+  const blink = Math.sin(state.time * 6) > 0.35;
+  if (blink) {
+    for (const [lx, col] of [[-300, '#ff4a3c'], [300, '#51ff7a']]) {
+      const lg2 = ctx.createRadialGradient(lx, -44, 1, lx, -44, 22);
+      lg2.addColorStop(0, col);
+      lg2.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = lg2;
+      ctx.beginPath(); ctx.arc(lx, -44, 22, 0, Math.PI * 2); ctx.fill();
+    }
+  }
   // Small canopy, high and dark — not an egg.
   ctx.beginPath();
   ctx.ellipse(0, -52, 16, 12, 0, 0, Math.PI * 2);

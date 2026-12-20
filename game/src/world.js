@@ -56,6 +56,28 @@ function ridge(ctx, baseY, amp, colour, seed, haze, hazeAmt) {
   }
   pts.push([VIEW_W + 40, baseY]);
   poly(ctx, pts, colour);
+  // Strata lines + rim light so the ridge is rock, not a paper cut-out.
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (const [px, py] of pts) ctx.lineTo(px, py);
+  ctx.closePath();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(255,190,140,0.20)';
+  ctx.lineWidth = 2;
+  for (let i = 1; i <= 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-40, baseY - amp * i * 0.22);
+    for (let x = -40; x <= VIEW_W + 40; x += 90) ctx.lineTo(x, baseY - amp * i * 0.22 + Math.sin(x * 0.01 + seed + i) * 7);
+    ctx.stroke();
+  }
+  const fr = seededRandom(seed * 7);
+  ctx.fillStyle = 'rgba(20,34,26,0.35)';
+  for (let i = 0; i < 130; i++) {
+    const x = fr() * VIEW_W, y = baseY - fr() * amp * 0.55;
+    ctx.beginPath(); ctx.arc(x, y, 2 + fr() * 4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
   if (hazeAmt > 0) poly(ctx, pts, `${haze}${hazeAmt})`);
 }
 
@@ -69,21 +91,36 @@ export function fireGeometry(state) {
 }
 
 function drawSky(ctx, state, pal) {
+  const t = state.time;
   const g = ctx.createLinearGradient(0, 0, 0, HORIZON + 60);
   g.addColorStop(0, pal.skyTop);
-  g.addColorStop(0.62, pal.skyMid);
-  g.addColorStop(1, pal.skyLow);
+  g.addColorStop(0.42, pal.skyMid);
+  g.addColorStop(0.78, pal.skyLow);
+  g.addColorStop(1, '#ffc46b');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, VIEW_W, HORIZON + 60);
-  // Sun / moon upper left, clear of the subject.
+  // Painterly horizontal cloud bands catching the last light.
+  const bandR = seededRandom(31);
+  for (let i = 0; i < 26; i++) {
+    const y = 18 + bandR() * 230;
+    const w = 120 + bandR() * 380;
+    const x = ((bandR() * 1600 + t * (4 + bandR() * 7)) % 1700) - 220;
+    ctx.beginPath();
+    ctx.ellipse(x, y, w / 2, 5 + bandR() * 9, 0, 0, Math.PI * 2);
+    ctx.fillStyle = y > 170 ? 'rgba(255,170,120,0.28)' : 'rgba(90,60,110,0.30)';
+    ctx.fill();
+  }
+  // Low sun left of centre, halo bleeding into the haze.
   const night = state.palette === 'night';
-  const glow = ctx.createRadialGradient(205, 92, 8, 205, 92, 130);
-  glow.addColorStop(0, night ? 'rgba(240,235,210,0.5)' : 'rgba(255,240,180,0.75)');
-  glow.addColorStop(1, 'rgba(255,240,180,0)');
+  const sunX = 408, sunY = night ? 92 : 252;
+  const glow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, night ? 130 : 340);
+  glow.addColorStop(0, night ? 'rgba(240,235,210,0.5)' : 'rgba(255,210,130,0.85)');
+  glow.addColorStop(0.35, 'rgba(255,160,80,0.35)');
+  glow.addColorStop(1, 'rgba(255,160,80,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(60, 0, 300, 240);
+  ctx.fillRect(sunX - 360, sunY - 360, 720, 720);
   ctx.beginPath();
-  ctx.arc(205, 92, night ? 30 : 40, 0, Math.PI * 2);
+  ctx.arc(sunX, sunY, night ? 30 : 52, 0, Math.PI * 2);
   ctx.fillStyle = pal.sun;
   ctx.fill();
   if (night) {
@@ -91,19 +128,36 @@ function drawSky(ctx, state, pal) {
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     for (let i = 0; i < 90; i++) ctx.fillRect(r() * VIEW_W, r() * 240, 2, 2);
   }
-  // Clouds parked at the edges, never over the centre subject zone.
-  const clouds = [[150, 150, 1.15], [1120, 105, 1.3], [1035, 185, 0.85], [300, 205, 0.6]];
-  ctx.fillStyle = pal.cloud;
-  for (const [x, y, s] of clouds) {
-    ctx.beginPath();
-    ctx.ellipse(x, y, 95 * s, 24 * s, 0, 0, Math.PI * 2);
-    ctx.ellipse(x - 42 * s, y + 8 * s, 62 * s, 18 * s, 0, 0, Math.PI * 2);
-    ctx.ellipse(x + 48 * s, y + 7 * s, 66 * s, 19 * s, 0, 0, Math.PI * 2);
-    ctx.ellipse(x + 4 * s, y - 16 * s, 52 * s, 20 * s, 0, 0, Math.PI * 2);
-    ctx.fill();
+  // Layered cumulus at the edges, lit tops and violet bellies, drifting.
+  const clouds = [[170, 128, 1.15], [1110, 96, 1.3], [1020, 178, 0.85], [300, 196, 0.6], [880, 140, 0.7]];
+  for (const [cx0, y, sc] of clouds) {
+    const x = cx0 + Math.sin(t * 0.05 + cx0) * 14;
+    for (const [dy, col] of [[10, 'rgba(96,62,104,0.55)'], [0, pal.cloud], [-12, 'rgba(255,226,200,0.95)']]) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.ellipse(x, y + dy, 95 * sc, 24 * sc, 0, 0, Math.PI * 2);
+      ctx.ellipse(x - 44 * sc, y + 8 * sc + dy, 62 * sc, 18 * sc, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 50 * sc, y + 7 * sc + dy, 66 * sc, 19 * sc, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 4 * sc, y - 16 * sc + dy, 54 * sc, 21 * sc, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
-  ridge(ctx, HORIZON + 6, 92, pal.mountFar, 41, pal.haze, 0.35);
-  ridge(ctx, HORIZON + 10, 52, pal.mountNear, 97, pal.haze, 0.14);
+  // Birds heading home across the sunset.
+  ctx.strokeStyle = 'rgba(40,26,48,0.8)';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 7; i++) {
+    const bx = ((i * 173 + t * 26) % 1500) - 110;
+    const by = 92 + (i % 3) * 26 + Math.sin(t * 2 + i * 2.1) * 5;
+    const flap = Math.sin(t * 9 + i * 1.7) * 5;
+    ctx.beginPath();
+    ctx.moveTo(bx - 11, by - flap);
+    ctx.quadraticCurveTo(bx - 4, by + 3, bx, by);
+    ctx.quadraticCurveTo(bx + 4, by + 3, bx + 11, by - flap);
+    ctx.stroke();
+  }
+  ridge(ctx, HORIZON + 6, 104, pal.mountFar, 41, pal.haze, 0.30);
+  ridge(ctx, HORIZON + 10, 58, pal.mountNear, 97, pal.haze, 0.12);
 }
 
 function drawGround(ctx, state, pal) {
@@ -194,6 +248,35 @@ function drawGround(ctx, state, pal) {
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
+  // Field texture: crop speckle and hedgerow dots, projection-sized.
+  const speck = seededRandom(2024);
+  for (let i = 0; i < 240; i++) {
+    const d = (speck() + phase) % 1;
+    if (d > 0.9) continue;
+    const side = speck() < 0.5 ? -1 : 1;
+    const p = project(side * (0.48 + speck() * 0.75), d);
+    ctx.globalAlpha = 0.10 + 0.22 * p.s;
+    ctx.fillStyle = speck() < 0.5 ? '#2e4420' : '#e8c884';
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, 3 + 15 * p.s, 1.5 + 5 * p.s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // Sun glitter path down the lake: broken orange streaks to the horizon.
+  const glit = seededRandom(88);
+  for (let i = 0; i < 70; i++) {
+    const d = (glit() + phase * 1.4) % 1;
+    if (d > 0.94) continue;
+    const p = project(-0.14 + (glit() - 0.5) * 0.22 * (1 - d * 0.5), d);
+    ctx.globalAlpha = (0.25 + 0.6 * p.s) * (0.6 + 0.4 * Math.sin(state.time * 6 + i * 2.4));
+    ctx.strokeStyle = '#ffb35c';
+    ctx.lineWidth = 1.5 + 3.5 * p.s;
+    ctx.beginPath();
+    ctx.moveTo(p.x - (8 + 34 * p.s) * glit(), p.y);
+    ctx.lineTo(p.x + (8 + 34 * p.s) * glit(), p.y);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
   // Dirt road curving to the village on the right bank.
   ctx.strokeStyle = 'rgba(216,190,140,0.85)';
   ctx.lineCap = 'round';
@@ -229,14 +312,25 @@ function drawProps(ctx, state, pal) {
       ctx.fill();
     } else {
       const h = (22 + 92 * p.s) * it.h;
-      const w = h * 0.42;
-      ctx.fillStyle = '#5a3a22';
-      ctx.fillRect(p.x - w * 0.07, p.y - h * 0.16, w * 0.14, h * 0.16);
-      for (let tier = 0; tier < 3; tier++) {
-        const ty = p.y - h * (0.12 + tier * 0.27);
-        const tw = w * (1 - tier * 0.26);
-        poly(ctx, [[p.x - tw / 2, ty], [p.x + tw / 2, ty], [p.x, ty - h * 0.42]],
-          tier === 1 ? pal.treeDark : pal.tree);
+      const w = h * 0.46;
+      // Long sunset shadow, trunk, then layered canopy with lit edge.
+      ctx.beginPath();
+      ctx.ellipse(p.x + w * 0.5, p.y + 2, w * 0.85, h * 0.07, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(24,20,40,0.30)';
+      ctx.fill();
+      ctx.fillStyle = '#4a2e1c';
+      ctx.fillRect(p.x - w * 0.07, p.y - h * 0.18, w * 0.14, h * 0.18);
+      for (let tier = 0; tier < 4; tier++) {
+        const ty = p.y - h * (0.10 + tier * 0.22);
+        const tw = w * (1 - tier * 0.2);
+        poly(ctx, [[p.x - tw / 2, ty], [p.x + tw / 2, ty], [p.x, ty - h * 0.4]],
+          tier % 2 ? pal.treeDark : pal.tree);
+        ctx.beginPath();
+        ctx.moveTo(p.x, ty - h * 0.4);
+        ctx.lineTo(p.x - tw / 2, ty);
+        ctx.strokeStyle = 'rgba(255,170,100,0.45)';
+        ctx.lineWidth = Math.max(1, 2.2 * p.s);
+        ctx.stroke();
       }
     }
   }
@@ -383,7 +477,7 @@ function drawFire(ctx, state, pal) {
       const cx = CX + front.lane * fg.halfW;
       const width = fg.halfW * 0.66;
       const baseH = fg.height * (0.35 + 0.75 * (front.intensity / 100)) * layer.hMul;
-      const n = 13;
+      const n = 19;
       for (let i = 0; i < n; i++) {
         const seed = FLAME_SEEDS[(f * 13 + i) % FLAME_SEEDS.length];
         const fx = cx - width / 2 + (i / (n - 1)) * width + (seed - 0.5) * 14;
@@ -395,6 +489,31 @@ function drawFire(ctx, state, pal) {
         flameTongue(ctx, fx, fg.baseY + 6, w, h, state.wind * h * 0.22, layer.col);
       }
     }
+  }
+  // Target ring over the hottest front: the drop decision, drawn ahead.
+  if (total > 0) {
+    let hot = state.fronts[0];
+    for (const f of state.fronts) if (f.intensity > hot.intensity) hot = f;
+    const rx = CX + hot.lane * fg.halfW;
+    const ry = fg.baseY - fg.height * 0.52;
+    const pulse = 1 + 0.05 * Math.sin(t * 4.2);
+    ctx.save();
+    ctx.translate(rx, ry);
+    ctx.scale(pulse, pulse * 0.62);
+    ctx.beginPath();
+    ctx.arc(0, 0, 74, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,220,110,0.98)';
+    ctx.lineWidth = 5;
+    ctx.setLineDash([16, 10]);
+    ctx.lineDashOffset = -t * 46;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 58, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255,150,60,0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.restore();
   }
   // Embers riding the updraft.
   if (total > 0) {
@@ -440,4 +559,41 @@ export function drawWorld(ctx, state) {
   hz.addColorStop(1, `${pal.haze}0)`);
   ctx.fillStyle = hz;
   ctx.fillRect(0, HORIZON - 30, VIEW_W, 160);
+  drawAtmosphere(ctx, state);
+}
+
+function drawAtmosphere(ctx, state) {
+  const t = state.time;
+  // Drifting dust/ember motes in the sunset air, two depths.
+  const r = seededRandom(424);
+  for (let i = 0; i < 70; i++) {
+    const depth = r();
+    const x = ((r() * 1400 + t * (14 + depth * 46) * (1 + Math.abs(state.wind))) % 1400) - 60;
+    const y = 60 + r() * 560 + Math.sin(t * (0.7 + depth) + i * 1.9) * 12;
+    ctx.globalAlpha = 0.10 + depth * 0.4;
+    ctx.fillStyle = depth > 0.72 ? '#ffd9a0' : '#ffe9c8';
+    ctx.beginPath();
+    ctx.arc(x, y, 0.8 + depth * 2.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // Foreground silhouettes rushing past the bottom corners (fast parallax).
+  const phase = (state.scroll * 0.0016) % 1;
+  ctx.fillStyle = 'rgba(16,26,24,0.92)';
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const f = (i / 4 + phase) % 1;
+      const x = side < 0 ? -30 + f * 190 : VIEW_W + 30 - f * 190;
+      const h = 90 + f * 190;
+      const w = 46 + f * 80;
+      poly(ctx, [[x - w / 2, VIEW_H], [x + w / 2, VIEW_H], [x, VIEW_H - h]], 'rgba(16,26,24,0.92)');
+      poly(ctx, [[x - w * 0.36, VIEW_H - h * 0.42], [x + w * 0.36, VIEW_H - h * 0.42], [x, VIEW_H - h * 1.14]], 'rgba(16,26,24,0.92)');
+    }
+  }
+  // Vignette to seat the eye on the subject.
+  const vg = ctx.createRadialGradient(CX, 380, 340, CX, 380, 860);
+  vg.addColorStop(0, 'rgba(20,10,30,0)');
+  vg.addColorStop(1, 'rgba(20,10,30,0.34)');
+  ctx.fillStyle = vg;
+  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 }

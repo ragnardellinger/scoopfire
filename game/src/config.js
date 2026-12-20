@@ -10,6 +10,8 @@ export const ALT_MAX = 90;
 export const TANK_MAX = 100;
 export const HULL_MAX = 3;
 export const HOUSE_COUNT = 6;
+export const SORTIE_MAX = 9;      // passes before last light takes the valley
+export const REFIT_COUNT = 2;     // one refit choice after each of the first two fronts
 export const FRONT_LANES = [-0.62, 0, 0.62]; // left / centre / right fire front
 export const RUN_LENGTH = 1500;   // metres lake-edge to fire line per pass
 
@@ -27,12 +29,12 @@ export function seededRandom(seed) {
 
 export const PALETTES = {
   day: {
-    skyTop: '#14548f', skyMid: '#4393c4', skyLow: '#f7dc9e', sun: '#fff3c4',
-    mountFar: '#7fa6b8', mountNear: '#4e7d74', haze: 'rgba(214,236,240,',
-    fieldA: '#418738', fieldB: '#679c3e', fieldC: '#b3a04c', fieldD: '#326e3c',
-    shore: '#d9c489', lake: '#10b2cc', lakeDeep: '#0a8fb0', lakeFoam: '#d8f6fb',
-    tree: '#1e5c34', treeDark: '#14402a', rock: '#8d8578',
-    cloud: 'rgba(240,246,250,0.92)', houseWall: '#fdf0d5', houseRoof: '#b83a26',
+    skyTop: '#342a63', skyMid: '#a04a72', skyLow: '#ff9a3c', sun: '#ffe9b0',
+    mountFar: '#6e5570', mountNear: '#4a3d55', haze: 'rgba(255,180,130,',
+    fieldA: '#5d7038', fieldB: '#7a7a3a', fieldC: '#b3813e', fieldD: '#42552e',
+    shore: '#c99a62', lake: '#12808f', lakeDeep: '#0a5568', lakeFoam: '#ffe2b8',
+    tree: '#274a2e', treeDark: '#162e20', rock: '#7a6a5e',
+    cloud: 'rgba(255,190,170,0.9)', houseWall: '#f7e3c0', houseRoof: '#93301f',
   },
   dusk: {
     skyTop: '#2c3a6e', skyMid: '#8a5a7a', skyLow: '#f29a4a', sun: '#ffd9a0',

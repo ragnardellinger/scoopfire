@@ -1,10 +1,11 @@
-# SCOOPFIRE — Skim the lake. Drown the fire. Save 6 houses.
+# SCOOPFIRE — 9 sorties, 3 fronts, 2 refits, 6 houses
 
 [![make.fun bounty](https://make.fun/badge/best-flight-game-20261220-1200.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
 [![rank](https://make.fun/badge/best-flight-game-20261220-1200/ragnardellinger/scoopfire/rank.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
 [![reward](https://make.fun/badge/best-flight-game-20261220-1200/ragnardellinger/scoopfire/reward.svg)](https://make.fun/bounty/best-flight-game-20261220-1200)
 
-You are the water-bomber over a valley that is burning. Skim the lake
+You are the water-bomber over a valley that is burning at last light.
+Nine sorties before dark: skim the lake
 low enough to fill your tank — too high and the scoop misses the water,
 too low and the floats drag until the hull pays — then climb heavy and
 drop the whole tank on one of three fire fronts before the flames eat
@@ -25,6 +26,7 @@ everything is drawn and synthesised in code.
 | A / D or ← / →, mouse | Bank and line up the front |
 | W / S or ↑ / ↓, mouse | Climb / descend into the skim band (3–15 m) |
 | Space or click | Drop the tank |
+| 1 / 2 / 3 | Choose a refit between fronts (big tank / fast scoop / repair) |
 | Shift | Boost |
 | P / H / M / R | Pause / help / mute / restart |
 | Enter or click | Start, and fly again |
